@@ -1,18 +1,12 @@
 const form = document.getElementById("expense-form");
 const list = document.getElementById("expense-list");
-
-let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
-
-// Initialize Charts
-const pieCtx = document.getElementById("pieChart");
-const barCtx = document.getElementById("barChart");
-
-let pieChart, barChart;
-
 const filterCategory = document.getElementById("filter-category");
 const filterMonth = document.getElementById("filter-month");
 const clearFiltersBtn = document.getElementById("clear-filters");
 const sortBy = document.getElementById("sort-by");
+
+let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+let pieChart, barChart;
 
 function saveExpenses() {
   localStorage.setItem("expenses", JSON.stringify(expenses));
@@ -23,27 +17,25 @@ function renderExpenses() {
   let total = 0;
 
   // Apply filters
-  let filteredExpenses = expenses.filter(exp => {
-    let categoryMatch = filterCategory.value === "" || exp.category === filterCategory.value;
-    let monthMatch = filterMonth.value === "" || exp.date.startsWith(filterMonth.value);
-    return categoryMatch && monthMatch;
+  let filtered = expenses.filter(exp => {
+    let cat = filterCategory.value === "" || exp.category === filterCategory.value;
+    let month = filterMonth.value === "" || exp.date.startsWith(filterMonth.value);
+    return cat && month;
   });
 
-  // Apply sorting
-  const sortBy = document.getElementById("sort-by").value;
-  if (sortBy) {
-    filteredExpenses.sort((a, b) => {
-      if (sortBy === "date-asc") return a.date.localeCompare(b.date);
-      if (sortBy === "date-desc") return b.date.localeCompare(a.date);
-      if (sortBy === "amount-asc") return a.amount - b.amount;
-      if (sortBy === "amount-desc") return b.amount - a.amount;
-      return 0;
+  // Sorting
+  if (sortBy.value) {
+    filtered.sort((a, b) => {
+      if (sortBy.value === "date-asc") return a.date.localeCompare(b.date);
+      if (sortBy.value === "date-desc") return b.date.localeCompare(a.date);
+      if (sortBy.value === "amount-asc") return a.amount - b.amount;
+      if (sortBy.value === "amount-desc") return b.amount - a.amount;
     });
   }
 
-  filteredExpenses.forEach((exp, index) => {
+  filtered.forEach((exp, index) => {
     total += exp.amount;
-    let row = document.createElement("tr");
+    const row = document.createElement("tr");
     row.innerHTML = `
       <td>${exp.title}</td>
       <td>₹${exp.amount}</td>
@@ -53,8 +45,9 @@ function renderExpenses() {
     `;
     list.appendChild(row);
   });
+
   document.getElementById("total-expense").textContent = total.toFixed(2);
-  updateCharts(filteredExpenses);
+  updateCharts(filtered);
 }
 
 function deleteExpense(index) {
@@ -63,21 +56,20 @@ function deleteExpense(index) {
   renderExpenses();
 }
 
-form.addEventListener("submit", (e) => {
+form.addEventListener("submit", e => {
   e.preventDefault();
-  const newExp = {
+  const exp = {
     title: document.getElementById("title").value,
     amount: parseFloat(document.getElementById("amount").value),
     category: document.getElementById("category").value,
-    date: document.getElementById("date").value
+    date: document.getElementById("date").value,
   };
-  expenses.push(newExp);
+  expenses.push(exp);
   saveExpenses();
   renderExpenses();
   form.reset();
 });
 
-// Add event listeners for filters and sorting
 filterCategory.addEventListener("change", renderExpenses);
 filterMonth.addEventListener("change", renderExpenses);
 sortBy.addEventListener("change", renderExpenses);
@@ -88,46 +80,49 @@ clearFiltersBtn.addEventListener("click", () => {
   renderExpenses();
 });
 
-function updateCharts() {
+function updateCharts(filtered) {
   let categoryTotals = {};
   let monthlyTotals = {};
 
-  expenses.forEach(exp => {
-    // Category totals
+  filtered.forEach(exp => {
     categoryTotals[exp.category] = (categoryTotals[exp.category] || 0) + exp.amount;
-
-    // Monthly totals
-    let month = exp.date.slice(0, 7); // YYYY-MM
+    let month = exp.date.slice(0, 7);
     monthlyTotals[month] = (monthlyTotals[month] || 0) + exp.amount;
   });
 
   // Pie Chart
   if (pieChart) pieChart.destroy();
-  pieChart = new Chart(pieCtx, {
+  pieChart = new Chart(document.getElementById("pieChart"), {
     type: "pie",
     data: {
       labels: Object.keys(categoryTotals),
       datasets: [{
         data: Object.values(categoryTotals),
-        backgroundColor: ["#f87171","#60a5fa","#34d399","#fbbf24","#a78bfa"]
+        backgroundColor: ["#3b82f6","#06b6d4","#fbbf24","#f43f5e","#a78bfa"]
       }]
     }
   });
 
   // Bar Chart
   if (barChart) barChart.destroy();
-  barChart = new Chart(barCtx, {
+  barChart = new Chart(document.getElementById("barChart"), {
     type: "bar",
     data: {
       labels: Object.keys(monthlyTotals),
       datasets: [{
         label: "Monthly Expenses",
         data: Object.values(monthlyTotals),
-        backgroundColor: "#60a5fa"
+        backgroundColor: "#38bdf8"
       }]
+    },
+    options: {
+      scales: {
+        x: { ticks: { color: "#e2e8f0" } },
+        y: { ticks: { color: "#e2e8f0" } }
+      }
     }
   });
 }
 
-// Initial Render
+// Initial load
 renderExpenses();
